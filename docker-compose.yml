@@ -1,0 +1,35 @@
+services:
+
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-cajapos}
+      POSTGRES_USER: ${POSTGRES_USER:-cajapos}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cajapos}
+    ports:
+      - "5434:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-cajapos}
+      DB_USERNAME: ${POSTGRES_USER:-cajapos}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-cajapos}
+      JWT_SECRET: ${JWT_SECRET:-clave-solo-para-desarrollo-cambiar-en-produccion}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin123*}
+      CASHIER_PASSWORD: ${CASHIER_PASSWORD:-Cajero123*}
+    ports:
+      - "${API_PORT:-8080}:8080"
+
+volumes:
+  postgres_data:
